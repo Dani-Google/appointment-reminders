@@ -21,6 +21,13 @@ This project is a booking portal and an admin dashboard for businesses that take
 
 Both buttons deploy the app with your own Postgres database, because neither Vercel nor Render keeps files between restarts on a free plan. The steps are listed under [One-click deploy](#one-click-deploy).
 
+**Key Sent integration files**
+
+- [`src/messenger.ts`](src/messenger.ts) is the only code that calls the Sent SDK: sends, cancels, status reads, templates and channels.
+- [`src/reminders.ts`](src/reminders.ts) books, reschedules and cancels appointments and answers `C` and `R` replies.
+- [`src/api.ts`](src/api.ts) and [`src/signature.ts`](src/signature.ts) receive the webhook and verify its signature.
+- [`scripts/setup.ts`](scripts/setup.ts) and [`docs/templates/`](docs/templates) create the templates and register the webhook.
+
 ## The problem
 
 A missed appointment costs a business the time slot and the income. A reminder text helps, but a reminder that only travels one way leaves the staff guessing who is coming. Most examples also stop at sending an SMS. They poll the database every minute to decide what to send, they never find out whether the message arrived, and they have no answer for a customer who writes back.
