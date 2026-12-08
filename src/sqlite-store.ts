@@ -14,7 +14,6 @@ const COLUMNS: Record<string, string> = {
   reminder_channel: 'TEXT',
   reminder_reason: 'TEXT',
   confirmation_reason: 'TEXT',
-  confirmation_channel: 'TEXT',
 };
 
 export class SqliteStore implements Store {
@@ -39,9 +38,7 @@ export class SqliteStore implements Store {
       );
       CREATE INDEX IF NOT EXISTS appointments_phone ON appointments (phone);
       CREATE INDEX IF NOT EXISTS appointments_reminder ON appointments (reminder_message_id);
-      CREATE INDEX IF NOT EXISTS appointments_confirmation ON appointments (confirmation_message_id);
-      CREATE TABLE IF NOT EXISTS seen_events (id TEXT PRIMARY KEY, seen_at TEXT);
-    `);
+      `);
 
     const existing = (this.db.prepare('PRAGMA table_info(appointments)').all() as unknown as { name: string }[]).map((c) => c.name);
     for (const [column, type] of Object.entries(COLUMNS)) {
@@ -55,6 +52,7 @@ export class SqliteStore implements Store {
       this.db.exec('ALTER TABLE seen_events ADD COLUMN seen_at TEXT');
     }
     this.db.prepare('DELETE FROM seen_events WHERE seen_at < ?').run(new Date(Date.now() - EVENT_RETENTION_MS).toISOString());
+    this.db.exec('CREATE INDEX IF NOT EXISTS appointments_confirmation ON appointments (confirmation_message_id)');
 
     try {
       this.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS appointments_active_slot ON appointments (starts_at) WHERE status != 'cancelled'");
