@@ -14,6 +14,7 @@ const COLUMNS: Record<string, string> = {
   reminder_channel: 'TEXT',
   reminder_reason: 'TEXT',
   confirmation_reason: 'TEXT',
+  confirmation_channel: 'TEXT',
 };
 
 export class SqliteStore implements Store {
@@ -38,6 +39,7 @@ export class SqliteStore implements Store {
       );
       CREATE INDEX IF NOT EXISTS appointments_phone ON appointments (phone);
       CREATE INDEX IF NOT EXISTS appointments_reminder ON appointments (reminder_message_id);
+      CREATE TABLE IF NOT EXISTS seen_events (id TEXT PRIMARY KEY, seen_at TEXT);
       `);
 
     const existing = (this.db.prepare('PRAGMA table_info(appointments)').all() as unknown as { name: string }[]).map((c) => c.name);
