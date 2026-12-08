@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, test } from 'node:test';
 import { addDays, availableSlots, isRealDate, localDate, upcomingDays, zonedTime, type SlotRules } from '../src/slots';
+import { SqliteStore } from '../src/sqlite-store';
 
 const rules = (timezone: string, overrides: Partial<SlotRules> = {}): SlotRules => ({
   timezone,
@@ -158,6 +163,7 @@ describe('daylight saving changes', () => {
   });
 });
 
+  
 describe('date helpers', () => {
   test('isRealDate checks calendar validity', () => {
     for (const ok of ['2026-02-28', '2028-02-29', '2026-12-31']) assert.equal(isRealDate(ok), true, ok);
@@ -171,3 +177,38 @@ describe('date helpers', () => {
     assert.equal(addDays('2026-12-01', 14), '2026-12-15');
   });
 });
+
+describe('sqlite store', () => {
+  test('a fresh store creates the appointments_confirmation index', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'reminders-'));
+    try {
+      const path = join(dir, 'data.db');
+      const store = new SqliteStore(path);
+      const raw = new DatabaseSync(path);
+      const row = raw.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'appointments_confirmation'").get();
+      assert.equal(row?.name, 'appointments_confirmation');
+      raw.close();
+      await store.close();
+    }    finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+    test('opening a database with two active bookings in one slot fails loudly', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'reminders-'));
+      try {
+        const path = join(dir, 'data.db');
+        const raw = new DatabaseSync(path);
+        raw.exec(`CREATE TABLE appointments (id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, starts_at TEXT NOT NULL, status TEXT NOT NULL, reminder_message_id TEXT, reminder_status TEXT, created_at TEXT NOT NULL);`);
+        const insert = raw.prepare('INSERT INTO appointments (id, name, phone, starts_at, status, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+        const startsAt = '2030-01-01T10:00:00.000Z';
+        insert.run('a', 'Dana Lee', '+14155550100', startsAt, 'scheduled', '2026-01-01T00:00:00.000Z');
+        insert.run('b', 'Alex Kim', '+14155550101', startsAt, 'scheduled', '2026-01-01T00:00:00.000Z');
+        raw.close();
+        assert.throws(() => new SqliteStore(path), /one-booking-per-slot guard/);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+});
+      
