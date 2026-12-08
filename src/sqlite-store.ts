@@ -59,7 +59,7 @@ export class SqliteStore implements Store {
     try {
       this.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS appointments_active_slot ON appointments (starts_at) WHERE status != 'cancelled'");
     } catch (error) {
-      throw new Error('Failed to create the one-booking-per-slot guard: the database already holds two active appointments at the same. Cancel one of them and restart.');
+      throw new Error('Failed to create the one-booking-per-slot guard: the database already holds two active appointments at the same time. Cancel one of them and restart.');
     }
   }
 
