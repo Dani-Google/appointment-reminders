@@ -39,6 +39,7 @@ export class SqliteStore implements Store {
       );
       CREATE INDEX IF NOT EXISTS appointments_phone ON appointments (phone);
       CREATE INDEX IF NOT EXISTS appointments_reminder ON appointments (reminder_message_id);
+      CREATE INDEX IF NOT EXISTS appointments_confirmation ON appointments (confirmation_message_id);
       CREATE TABLE IF NOT EXISTS seen_events (id TEXT PRIMARY KEY, seen_at TEXT);
     `);
 
@@ -57,8 +58,8 @@ export class SqliteStore implements Store {
 
     try {
       this.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS appointments_active_slot ON appointments (starts_at) WHERE status != 'cancelled'");
-    } catch {
-      console.warn('Warning: the database already holds two active appointments at the same time, so the one-booking-per-slot guard is off. Cancel one of them and restart.');
+    } catch (error) {
+      throw new Error('Failed to create the one-booking-per-slot guard: the database already holds two active appointments at the same. Cancel one of them and restart.');
     }
   }
 
